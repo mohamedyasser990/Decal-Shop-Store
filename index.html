@@ -407,8 +407,8 @@ footer strong{color:white}
 </div>
 
 <!-- PRODUCT DETAIL -->
-<div class="detail-overlay" id="detailOverlay" onclick="closeDetail(event)"></div>
-<div class="detail-sheet" id="detailSheet">
+<div class="detail-overlay" id="detailOverlay" onclick="closeDetail(event)" style="display:none"></div>
+<div class="detail-sheet" id="detailSheet" style="display:none">
   <div class="detail-drag"></div>
   <button class="detail-close" onclick="closeDetailDirect()">✕</button>
   <div class="detail-body">
@@ -683,8 +683,10 @@ window.openDetail = function(id) {
   addBtn.disabled = isOut;
   addBtn.textContent = isOut ? '❌ نفذ المخزون' : '🛒 أضف للسلة';
 
-  // swipe support
+  const overlay = document.getElementById('detailOverlay');
   const sheet = document.getElementById('detailSheet');
+
+  // swipe support
   sheet.ontouchstart = e => { touchStartX = e.changedTouches[0].clientX; };
   sheet.ontouchend = e => {
     const diff = touchStartX - e.changedTouches[0].clientX;
@@ -693,8 +695,12 @@ window.openDetail = function(id) {
     }
   };
 
-  document.getElementById('detailOverlay').classList.add('open');
-  document.getElementById('detailSheet').classList.add('open');
+  overlay.style.display = 'block';
+  sheet.style.display = 'flex';
+  requestAnimationFrame(() => {
+    overlay.classList.add('open');
+    sheet.classList.add('open');
+  });
   document.body.style.overflow = 'hidden';
 };
 
@@ -720,10 +726,16 @@ window.galleryNav = function(dir) {
 
 window.closeDetail = function(e) { if (e.target === document.getElementById('detailOverlay')) closeDetailDirect(); };
 window.closeDetailDirect = function() {
-  document.getElementById('detailOverlay').classList.remove('open');
-  document.getElementById('detailSheet').classList.remove('open');
+  const overlay = document.getElementById('detailOverlay');
+  const sheet = document.getElementById('detailSheet');
+  overlay.classList.remove('open');
+  sheet.classList.remove('open');
   document.body.style.overflow = '';
   currentDetailProduct = null;
+  setTimeout(() => {
+    overlay.style.display = 'none';
+    sheet.style.display = 'none';
+  }, 400);
 };
 
 window.addToCartFromDetail = function() {
