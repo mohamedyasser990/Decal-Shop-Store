@@ -413,15 +413,8 @@ footer strong{color:white}
   <div class="detail-drag"></div>
   <button class="detail-close" onclick="closeDetailDirect()">✕</button>
   <div class="detail-body">
-    <div class="gallery-main" id="galleryMain">
-      <div class="gallery-main-placeholder" id="galleryPlaceholder">📦</div>
-      <img id="galleryMainImg" class="gallery-main-img" style="display:none" onclick="openLightbox()">
-      <button class="gallery-nav prev" id="galleryPrev" style="display:none" onclick="galleryNav(-1)">&#8250;</button>
-      <button class="gallery-nav next" id="galleryNext" style="display:none" onclick="galleryNav(1)">&#8249;</button>
-      <div class="gallery-counter" id="galleryCounter" style="display:none"></div>
-    </div>
-    <div class="gallery-thumbs" id="galleryThumbs"></div>
-    <div class="detail-info">
+    <!-- INFO أولاً -->
+    <div class="detail-info" style="padding-top:52px">
       <div class="detail-cat" id="detailCat"></div>
       <div class="detail-name" id="detailName"></div>
       <div class="detail-price-row" id="detailPriceRow"></div>
@@ -434,6 +427,8 @@ footer strong{color:white}
         </button>
       </div>
     </div>
+    <!-- IMAGES فوق بعض -->
+    <div id="galleryStack" style="display:flex;flex-direction:column;gap:6px;padding:0 0 24px"></div>
   </div>
 </div>
 
@@ -645,28 +640,31 @@ window.openDetail = function(id) {
   const imgs = p.images || (p.imageUrl ? [p.imageUrl] : []);
   const hasDiscount = p.discountPrice && p.discountPrice < p.price;
   const isOut = p.status === 'out';
-  galleryImages = imgs; galleryIndex = 0;
+  galleryImages = imgs;
 
-  const mainImg = document.getElementById('galleryMainImg');
-  const placeholder = document.getElementById('galleryPlaceholder');
-  const prev = document.getElementById('galleryPrev');
-  const next = document.getElementById('galleryNext');
-  const counter = document.getElementById('galleryCounter');
-  const thumbsEl = document.getElementById('galleryThumbs');
-
+  // build vertical image stack
+  const stack = document.getElementById('galleryStack');
+  stack.innerHTML = '';
   if (imgs.length) {
-    mainImg.src = imgs[0]; mainImg.style.display = 'block'; placeholder.style.display = 'none';
-    if (imgs.length > 1) { prev.style.display='flex'; next.style.display='flex'; counter.style.display='block'; counter.textContent=`1 / ${imgs.length}`; }
-    else { prev.style.display='none'; next.style.display='none'; counter.style.display='none'; }
-    thumbsEl.innerHTML = '';
     imgs.forEach((url, i) => {
+      const wrap = document.createElement('div');
+      wrap.style.cssText = 'position:relative;background:#f3f0ff;';
       const img = document.createElement('img');
-      img.src=url; img.className=`thumb ${i===0?'active':''}`; img.onclick=()=>setGalleryImage(i);
-      thumbsEl.appendChild(img);
+      img.src = url;
+      img.alt = p.name;
+      img.loading = i === 0 ? 'eager' : 'lazy';
+      img.style.cssText = 'width:100%;display:block;';
+      if (imgs.length > 1) {
+        const badge = document.createElement('div');
+        badge.style.cssText = 'position:absolute;top:10px;left:10px;background:rgba(0,0,0,0.5);color:white;border-radius:8px;padding:3px 9px;font-size:0.75rem;font-family:"Cairo",sans-serif;font-weight:700;';
+        badge.textContent = `${i+1} / ${imgs.length}`;
+        wrap.appendChild(badge);
+      }
+      wrap.appendChild(img);
+      stack.appendChild(wrap);
     });
   } else {
-    mainImg.style.display='none'; placeholder.style.display='flex'; placeholder.textContent='📦';
-    prev.style.display='none'; next.style.display='none'; counter.style.display='none'; thumbsEl.innerHTML='';
+    stack.innerHTML = '<div style="height:200px;display:flex;align-items:center;justify-content:center;font-size:4rem;background:var(--primary-light)">📦</div>';
   }
 
   document.getElementById('detailCat').textContent = cat ? `${cat.icon||''} ${cat.name}` : '';
@@ -683,28 +681,9 @@ window.openDetail = function(id) {
 
   const overlay = document.getElementById('detailOverlay');
   const sheet = document.getElementById('detailSheet');
-  sheet.ontouchstart = e => { touchStartX = e.changedTouches[0].clientX; };
-  sheet.ontouchend = e => { const d=touchStartX-e.changedTouches[0].clientX; if(Math.abs(d)>50&&galleryImages.length>1) galleryNav(d>0?1:-1); };
   overlay.style.display='block'; sheet.style.display='flex';
   requestAnimationFrame(() => { overlay.classList.add('open'); sheet.classList.add('open'); });
   document.body.style.overflow='hidden';
-};
-
-function setGalleryImage(i) {
-  galleryIndex=i;
-  const mi=document.getElementById('galleryMainImg');
-  mi.style.opacity='0'; setTimeout(()=>{mi.src=galleryImages[i];mi.style.opacity='1';},150);
-  document.getElementById('galleryCounter').textContent=`${i+1} / ${galleryImages.length}`;
-  document.querySelectorAll('.thumb').forEach((t,ti)=>t.classList.toggle('active',ti===i));
-  const at=document.getElementById('galleryThumbs').querySelectorAll('.thumb')[i];
-  if(at) at.scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'});
-}
-
-window.galleryNav = function(dir) {
-  let n=galleryIndex+dir;
-  if(n<0)n=galleryImages.length-1;
-  if(n>=galleryImages.length)n=0;
-  setGalleryImage(n);
 };
 
 window.closeDetail = function(e) { if(e.target===document.getElementById('detailOverlay')) closeDetailDirect(); };
