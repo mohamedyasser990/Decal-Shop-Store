@@ -373,6 +373,11 @@ footer strong{color:white}
       </div>
       <!-- PRODUCTS LIST -->
       <div id="tab-products" style="display:none">
+        <div style="margin-bottom:14px">
+          <select class="form-select" id="adminCatFilter" onchange="renderAdminProducts()" style="margin:0">
+            <option value="">📦 كل التصنيفات</option>
+          </select>
+        </div>
         <div id="adminProductsList"><div style="text-align:center;padding:40px"><div class="spinner"></div></div></div>
       </div>
       <!-- CATEGORIES -->
@@ -589,7 +594,7 @@ function renderProducts() {
     const mc = p.category === activeCatId;
     const ms = !search || (p.name||'').toLowerCase().includes(search) || (p.desc||'').toLowerCase().includes(search);
     return mc && ms;
-  });
+  }).sort((a,b) => (a.order||0) - (b.order||0));
 
   if (!filtered.length) {
     grid.innerHTML = `<div class="empty-state"><div class="empty-icon">📭</div><h3>مفيش منتجات</h3><p>جرب كلمة بحث تانية</p></div>`;
@@ -807,7 +812,14 @@ window.saveProduct=async function(){
     const data={name,category,desc,price,status,discountPrice:discount&&discount<price?discount:null,images:allImgs,imageUrl:allImgs[0]||null,updatedAt:new Date().toISOString()};
     const {collection,addDoc,doc,updateDoc}=window._fb;
     if(editingId){await updateDoc(doc(window._db,'products',editingId),data);showToast('✅ تم تعديل المنتج');}
-    else{data.createdAt=new Date().toISOString();await addDoc(collection(window._db,'products'),data);showToast('✅ تم إضافة المنتج');}
+    else{
+      const catProducts=allProducts.filter(p=>p.category===category);
+      const maxOrder=catProducts.reduce((m,p)=>Math.max(m,p.order||0),0);
+      data.createdAt=new Date().toISOString();
+      data.order=maxOrder+1;
+      await addDoc(collection(window._db,'products'),data);
+      showToast('✅ تم إضافة المنتج');
+    }
     resetForm(); editingId=null;
   }catch(e){showToast('❌ خطأ: '+e.message,'error');}
   btn.disabled=false; btn.textContent=editingId?'💾 تعديل':'💾 حفظ المنتج';
@@ -849,12 +861,44 @@ function renderAdminProducts(){
   const list=document.getElementById('adminProductsList'); if(!list)return;
   if(!allProducts.length){list.innerHTML=`<div style="text-align:center;padding:40px;color:var(--muted);font-family:'Cairo',sans-serif">مفيش منتجات</div>`;return;}
   list.innerHTML='';
+
+  // group by category
+  const groups={};
   allProducts.forEach(p=>{
-    const cat=allCategories.find(c=>c.id===p.category);
-    const imgs=p.images||(p.imageUrl?[p.imageUrl]:[]);
-    const el=document.createElement('div'); el.className='admin-product-item';
-    el.innerHTML=`<div class="admin-product-img">${imgs[0]?`<img src="${imgs[0]}">`:'📦'}</div><div class="admin-product-info"><div class="admin-product-name">${p.name}</div><div class="admin-product-meta">${cat?`${cat.icon||''} ${cat.name} • `:''}${p.discountPrice?`<s>${p.price}</s> ${p.discountPrice}`:p.price} جنيه • ${imgs.length} صور • ${p.status==='out'?'❌':'✅'}</div></div><div class="admin-actions"><button class="btn-icon edit" onclick="editProduct('${p.id}')">✏️</button><button class="btn-icon delete" onclick="deleteProduct('${p.id}')">🗑️</button></div>`;
-    list.appendChild(el);
+    const cid=p.category||'_none';
+    if(!groups[cid]) groups[cid]=[];
+    groups[cid].push(p);
+  });
+
+  Object.keys(groups).forEach(cid=>{
+    const cat=allCategories.find(c=>c.id===cid);
+    const prods=groups[cid].sort((a,b)=>(a.order||0)-(b.order||0));
+
+    // category label
+    const label=document.createElement('div');
+    label.style.cssText='font-family:"Cairo",sans-serif;font-weight:700;font-size:0.85rem;color:var(--primary);padding:10px 4px 6px;border-bottom:2px solid var(--primary-light);margin-bottom:6px;margin-top:12px';
+    label.textContent=`${cat?.icon||'📦'} ${cat?.name||'بدون تصنيف'} (${prods.length})`;
+    list.appendChild(label);
+
+    prods.forEach((p,i)=>{
+      const imgs=p.images||(p.imageUrl?[p.imageUrl]:[]);
+      const el=document.createElement('div'); el.className='admin-product-item';
+      el.innerHTML=`
+        <div class="admin-product-img">${imgs[0]?`<img src="${imgs[0]}">`:'📦'}</div>
+        <div class="admin-product-info">
+          <div class="admin-product-name">${p.name}</div>
+          <div class="admin-product-meta">${p.discountPrice?`<s>${p.price}</s> ${p.discountPrice}`:p.price} جنيه • ${imgs.length} صور • ${p.status==='out'?'❌':'✅'}</div>
+        </div>
+        <div class="order-btns">
+          <button class="order-btn" onclick="moveProduct('${p.id}','${cid}',-1)" ${i===0?'disabled':''}>▲</button>
+          <button class="order-btn" onclick="moveProduct('${p.id}','${cid}',1)" ${i===prods.length-1?'disabled':''}>▼</button>
+        </div>
+        <div class="admin-actions">
+          <button class="btn-icon edit" onclick="editProduct('${p.id}')">✏️</button>
+          <button class="btn-icon delete" onclick="deleteProduct('${p.id}')">🗑️</button>
+        </div>`;
+      list.appendChild(el);
+    });
   });
 }
 
@@ -880,6 +924,19 @@ window.deleteProduct=async function(id){
   const {doc,deleteDoc}=window._fb;
   await deleteDoc(doc(window._db,'products',id));
   showToast('🗑️ تم الحذف');
+};
+
+window.moveProduct=async function(id,catId,dir){
+  const catProds=allProducts.filter(p=>p.category===catId).sort((a,b)=>(a.order||0)-(b.order||0));
+  const idx=catProds.findIndex(p=>p.id===id);
+  if(idx===-1)return;
+  const newIdx=idx+dir;
+  if(newIdx<0||newIdx>=catProds.length)return;
+  const {doc,updateDoc}=window._fb;
+  const a=catProds[idx]; const b=catProds[newIdx];
+  const ao=a.order??idx; const bo=b.order??newIdx;
+  await updateDoc(doc(window._db,'products',a.id),{order:bo});
+  await updateDoc(doc(window._db,'products',b.id),{order:ao});
 };
 
 // ===== CATEGORIES ADMIN =====
