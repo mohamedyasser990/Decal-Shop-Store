@@ -235,7 +235,7 @@ header{background:rgba(255,255,255,0.92);border-bottom:1px solid var(--border);p
 .btn-row{display:flex;gap:8px}
 .btn-cancel{flex:1;padding:10px;border:2px solid var(--border);border-radius:10px;background:none;font-family:'Cairo',sans-serif;font-weight:700;cursor:pointer;color:var(--muted)}
 .btn-login{flex:1;padding:10px;background:var(--primary);color:white;border:none;border-radius:10px;font-family:'Cairo',sans-serif;font-weight:700;cursor:pointer}
-.admin-trigger{position:fixed;bottom:16px;left:16px;width:34px;height:34px;background:transparent;border:none;cursor:pointer;opacity:0.12;transition:opacity 0.3s;border-radius:50%;font-size:0.75rem;color:var(--muted);z-index:50;display:flex;align-items:center;justify-content:center}
+.admin-trigger{position:fixed;bottom:16px;left:16px;width:34px;height:34px;background:transparent;border:none;cursor:pointer;opacity:0.12;transition:opacity 0.3s;border-radius:50%;font-size:0.75rem;color:var(--muted);z-index:999;display:flex;align-items:center;justify-content:center}
 .admin-trigger:hover{opacity:0.45}
 .toast{position:fixed;bottom:20px;right:16px;background:var(--text);color:white;padding:11px 18px;border-radius:12px;font-family:'Cairo',sans-serif;font-weight:600;font-size:0.88rem;z-index:1000;transform:translateY(80px);opacity:0;transition:all 0.35s cubic-bezier(0.34,1.56,0.64,1);display:flex;align-items:center;gap:8px;max-width:calc(100vw - 32px)}
 .toast.show{transform:translateY(0);opacity:1}
@@ -360,7 +360,7 @@ footer strong{color:white}
           </select>
         </div>
         <div class="form-group">
-          <label class="form-label">الصور (حتى 30 صورة)</label>
+          <label class="form-label">الصور (حتى 100 صورة)</label>
           <div class="upload-area">
             <input type="file" id="p-images" accept="image/*" multiple onchange="previewImages(event)">
             <div class="upload-icon">📷</div>
@@ -486,7 +486,7 @@ window._loadAll();
 <script>
 const WHATSAPP = '201001526745';
 const PASS = '200600';
-const MAX_IMAGES = 30;
+const MAX_IMAGES = 100;
 const CLOUDINARY_CLOUD = 'xgydxozr';
 const CLOUDINARY_PRESET = 'ml_default';
 
