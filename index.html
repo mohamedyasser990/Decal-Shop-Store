@@ -371,6 +371,7 @@ footer strong{color:white}
       </div>
       <!-- PRODUCTS LIST -->
       <div id="tab-products" style="display:none">
+        <button onclick="fixAllOrders()" style="width:100%;padding:10px;background:var(--accent-light);color:#92400E;border:2px solid var(--accent);border-radius:var(--radius-sm);font-family:'Cairo',sans-serif;font-weight:700;font-size:0.88rem;cursor:pointer;margin-bottom:14px;">🔧 إصلاح ترتيب كل المنتجات</button>
         <div style="margin-bottom:14px">
           <select class="form-select" id="adminCatFilter" onchange="renderAdminProducts()" style="margin:0">
             <option value="">📦 كل التصنيفات</option>
@@ -901,6 +902,28 @@ window.deleteProduct=async function(id){
   const {doc,deleteDoc}=window._fb;
   await deleteDoc(doc(window._db,'products',id));
   showToast('🗑️ تم الحذف');
+};
+
+window.fixAllOrders = async function(){
+  if(!confirm('هيحط ترتيب لكل المنتجات حسب التصنيف — تكمل؟')) return;
+  const {doc, updateDoc} = window._fb;
+  const groups = {};
+  allProducts.forEach(p => {
+    const cid = p.category || '_none';
+    if(!groups[cid]) groups[cid] = [];
+    groups[cid].push(p);
+  });
+  let count = 0;
+  for(const cid of Object.keys(groups)){
+    const prods = groups[cid];
+    for(let i = 0; i < prods.length; i++){
+      await updateDoc(doc(window._db, 'products', prods[i].id), {order: i});
+      prods[i].order = i;
+      count++;
+    }
+  }
+  renderAdminProducts();
+  showToast(`✅ تم إصلاح ترتيب ${count} منتج`);
 };
 
 window.moveProduct=async function(id,catId,dir){
