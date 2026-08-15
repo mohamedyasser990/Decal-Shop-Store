@@ -909,11 +909,29 @@ window.moveProduct=async function(id,catId,dir){
   if(idx===-1)return;
   const newIdx=idx+dir;
   if(newIdx<0||newIdx>=catProds.length)return;
-  const {doc,updateDoc}=window._fb;
+
   const a=catProds[idx]; const b=catProds[newIdx];
   const ao=a.order??idx; const bo=b.order??newIdx;
-  await updateDoc(doc(window._db,'products',a.id),{order:bo});
-  await updateDoc(doc(window._db,'products',b.id),{order:ao});
+
+  // update locally first for instant UI response
+  const pa=allProducts.find(p=>p.id===a.id);
+  const pb=allProducts.find(p=>p.id===b.id);
+  if(pa) pa.order=bo;
+  if(pb) pb.order=ao;
+  renderAdminProducts();
+
+  // then save to Firebase
+  try{
+    const {doc,updateDoc}=window._fb;
+    await updateDoc(doc(window._db,'products',a.id),{order:bo});
+    await updateDoc(doc(window._db,'products',b.id),{order:ao});
+  }catch(e){
+    // revert on error
+    if(pa) pa.order=ao;
+    if(pb) pb.order=bo;
+    renderAdminProducts();
+    showToast('❌ حدث خطأ في الحفظ','error');
+  }
 };
 
 // ===== CATEGORIES ADMIN =====
@@ -974,11 +992,27 @@ window.moveCat=async function(id,dir){
   if(idx===-1)return;
   const newIdx=idx+dir;
   if(newIdx<0||newIdx>=allCategories.length)return;
-  const {doc,updateDoc}=window._fb;
+
   const a=allCategories[idx]; const b=allCategories[newIdx];
   const ao=a.order??idx; const bo=b.order??newIdx;
-  await updateDoc(doc(window._db,'categories',a.id),{order:bo});
-  await updateDoc(doc(window._db,'categories',b.id),{order:ao});
+
+  // update locally first
+  a.order=bo; b.order=ao;
+  allCategories.sort((x,y)=>(x.order||0)-(y.order||0));
+  renderAdminCats();
+  renderCatsPage();
+
+  // then save to Firebase
+  try{
+    const {doc,updateDoc}=window._fb;
+    await updateDoc(doc(window._db,'categories',a.id),{order:bo});
+    await updateDoc(doc(window._db,'categories',b.id),{order:ao});
+  }catch(e){
+    a.order=ao; b.order=bo;
+    allCategories.sort((x,y)=>(x.order||0)-(y.order||0));
+    renderAdminCats();
+    showToast('❌ حدث خطأ في الحفظ','error');
+  }
 };
 
 window.deleteCategory=async function(id){
